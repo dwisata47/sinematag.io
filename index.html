@@ -165,9 +165,7 @@
           </div>
         </div>
 
-        <div id="tunggakanList" class="divide-y divide-slate-100 max-h-[450px] overflow-y-auto">
-          <!-- Diisi via JS -->
-        </div>
+        <div id="tunggakanList" class="divide-y divide-slate-100 max-h-[450px] overflow-y-auto"></div>
       </div>
     </section>
 
@@ -218,7 +216,7 @@
           </button>
           <div class="min-w-[160px] text-center">
             <div id="absenMonthLabel" class="font-bold text-base text-slate-900">November 2026</div>
-            <div class="text-xs text-slate-500">Klik kotak untuk ubah status</div>
+            <div class="text-xs text-slate-500">Klik kotak status • Klik tanggal untuk libur</div>
           </div>
           <button onclick="changeMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700">
             <i data-lucide="chevron-right" class="w-5 h-5"></i>
@@ -288,13 +286,11 @@
         </form>
       </div>
 
-      <!-- Ringkasan Pengeluaran per Kategori -->
       <div id="expenseCategorySummary" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hidden">
         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rincian Pengeluaran per Kategori</h4>
         <div id="expenseBarsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
       </div>
 
-      <!-- Riwayat Pengeluaran -->
       <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
           <h3 class="font-bold text-slate-900 text-base">Riwayat Pengeluaran Kas</h3>
@@ -367,7 +363,6 @@
         </form>
       </div>
 
-      <!-- Ringkasan Pemasukan+ per Kategori -->
       <div id="incomeCategorySummary" class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm hidden">
         <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">Rincian Pemasukan+ per Kategori</h4>
         <div id="incomeBarsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
@@ -458,7 +453,7 @@
       <div class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm max-w-3xl space-y-5">
         <div>
           <h2 class="font-bold text-lg text-slate-900">Pengaturan Sistem & Google Apps Script</h2>
-          <p class="text-xs text-slate-500">Hanya bendahara yang dapat mengakses dan mengubah pengaturan ini.</p>
+          <p class="text-xs text-slate-500">Sandi bendahara terenkripsi SHA-256 di Google Sheets dan tidak pernah dikirim ke halaman publik.</p>
         </div>
 
         <form onsubmit="handleSaveSettings(event)" class="space-y-4">
@@ -683,15 +678,15 @@
     <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="font-bold text-slate-900 text-base flex items-center gap-2">
-          <i data-lucide="key-round" class="w-5 h-5 text-emerald-600"></i> Masuk Mode Bendahara
+          <i data-lucide="shield-check" class="w-5 h-5 text-emerald-600"></i> Masuk Mode Bendahara
         </h3>
         <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-500">Masukkan sandi bendahara untuk mengelola kas, absensi, pengeluaran, dan pengaturan.</p>
+      <p class="text-xs text-slate-500">Sandi diverifikasi langsung oleh server Google Apps Script. (Sandi bawaan awal: <b>1234</b>)</p>
       <form onsubmit="submitLogin(event)" class="space-y-3">
         <input type="password" id="loginPasswordInput" placeholder="Masukkan sandi..." required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
-          Buka Kunci Edit
+        <button type="submit" id="btnSubmitLogin" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
+          Verifikasi & Buka Kunci
         </button>
       </form>
     </div>
@@ -705,19 +700,31 @@
 
   <script>
     // ==========================================
-    // KONFIGURASI & STATE APLIKASI
+    // KONFIGURASI URL GOOGLE APPS SCRIPT
     // ==========================================
+    // Opsi 1 (Disarankan): Isi versi Base64 dari URL GAS Anda agar tidak langsung terbaca di kode HTML
+    // Cara buat Base64: buka Console browser (F12) -> ketik: btoa("URL_GAS_ANDA")
+    const ENCODED_GAS_URL = '';
+
+    // Opsi 2 (Praktis): Atau langsung tempel URL GAS biasa di bawah ini
+    const DEFAULT_GAS_URL = '';
+
+    function getDefaultGasUrl() {
+      if (ENCODED_GAS_URL) {
+        try { return atob(ENCODED_GAS_URL.trim()); } catch (e) {}
+      }
+      return DEFAULT_GAS_URL.trim();
+    }
+
     const DAY_NAMES = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
     const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
     const MONTH_NAMES = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     const DEFAULT_EXPENSE_CATEGORIES = ['Perlengkapan / ATK', 'Konsumsi / Acara', 'Sosial / Jenguk', 'Fotokopi / Print', 'Lainnya'];
     const DEFAULT_INCOME_CATEGORIES = ['Danus / Usaha', 'Sumbangan / Donasi', 'Denda', 'Sisa Acara', 'Lainnya'];
 
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyHQG3YKIwsFesmlpypwN5l2ocWhl85n6mcPQf60FNYnrhXusOO36ibmw8B115k_Y7H/exec';
-
-    let gasUrl = localStorage.getItem('kas_gas_url') || DEFAULT_GAS_URL;
-    let isAdmin = false;
-    let adminPassword = '';
+    let gasUrl = localStorage.getItem('kas_gas_url') || getDefaultGasUrl();
+    let adminToken = sessionStorage.getItem('kas_admin_token') || '';
+    let isAdmin = !!adminToken;
     let activeTab = 'dashboard';
     let currentOpenedMemberId = null;
 
@@ -728,7 +735,6 @@
     let appState = {
       config: {
         orgName: 'Kas & Absensi Kelas',
-        password: '1234',
         nominal: 5000,
         kasDays: [5],
         absenDays: [1, 2, 3, 4, 5],
@@ -913,6 +919,7 @@
       appState.holidays = (appState.holidays || []).map(h => normalizeYMD(h));
       appState.expenses = (appState.expenses || []).map(e => ({ ...e, date: normalizeYMD(e.date) }));
       appState.extraIncomes = (appState.extraIncomes || []).map(i => ({ ...i, date: normalizeYMD(i.date) }));
+      if (appState.config.password) delete appState.config.password;
     }
 
     function saveLocalCache() {
@@ -1006,11 +1013,13 @@
         const res = await fetch(gasUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ ...payload, password: adminPassword })
+          body: JSON.stringify({ ...payload, token: adminToken })
         });
         const json = await res.json();
         if (json.status === 'success') {
           updateSyncStatus('online', 'Tersimpan di Google Sheets');
+        } else if (json.code === 'UNAUTHORIZED') {
+          forceLogoutAdmin('Sesi bendahara habis, silakan login ulang.');
         } else {
           showToast(json.message || 'Gagal menyimpan ke server', true);
           updateSyncStatus('error', 'Gagal simpan ke Sheets');
@@ -1023,14 +1032,27 @@
     }
 
     // ==========================================
-    // OTENTIKASI BENDAHARA & NAVIGASI TAB
+    // OTENTIKASI BENDAHARA (VERIFIKASI SERVER)
     // ==========================================
+    function forceLogoutAdmin(message) {
+      isAdmin = false;
+      adminToken = '';
+      sessionStorage.removeItem('kas_admin_token');
+      updateAdminUI();
+      if (activeTab === 'pengaturan') switchTab('dashboard');
+      if (message) showToast(message, true);
+    }
+
     function handleAdminAuthClick() {
       if (isAdmin) {
-        isAdmin = false;
-        adminPassword = '';
-        updateAdminUI();
-        if (activeTab === 'pengaturan') switchTab('dashboard');
+        if (gasUrl && adminToken) {
+          fetch(gasUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ action: 'logout', token: adminToken })
+          }).catch(() => {});
+        }
+        forceLogoutAdmin();
         showToast('Keluar dari Mode Bendahara');
       } else {
         document.getElementById('loginModal').classList.remove('hidden');
@@ -1043,17 +1065,53 @@
       document.getElementById('loginModal').classList.add('hidden');
     }
 
-    function submitLogin(e) {
+    async function submitLogin(e) {
       e.preventDefault();
       const input = document.getElementById('loginPasswordInput').value;
-      if (input === String(appState.config.password)) {
-        isAdmin = true;
-        adminPassword = input;
-        closeLoginModal();
-        updateAdminUI();
-        showToast('Berhasil masuk sebagai Bendahara');
-      } else {
-        showToast('Sandi bendahara salah!', true);
+      const btn = document.getElementById('btnSubmitLogin');
+
+      // Jika belum terhubung ke GAS sama sekali (Mode Lokal), izinkan sandi awal 1234
+      if (!gasUrl) {
+        if (input === '1234') {
+          isAdmin = true;
+          adminToken = 'LOCAL_SESSION';
+          sessionStorage.setItem('kas_admin_token', adminToken);
+          closeLoginModal();
+          updateAdminUI();
+          showToast('Masuk Mode Lokal (Atur URL GAS di Pengaturan)');
+        } else {
+          showToast('Sandi lokal salah! (Default: 1234)', true);
+        }
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = 'Memverifikasi ke Server...';
+
+      try {
+        const res = await fetch(gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'verifyLogin', password: input })
+        });
+        const json = await res.json();
+
+        if (json.status === 'success' && json.token) {
+          isAdmin = true;
+          adminToken = json.token;
+          sessionStorage.setItem('kas_admin_token', adminToken);
+          closeLoginModal();
+          updateAdminUI();
+          showToast('Berhasil masuk sebagai Bendahara');
+        } else {
+          showToast(json.message || 'Sandi bendahara salah!', true);
+        }
+      } catch (err) {
+        console.error(err);
+        showToast('Gagal menghubungi server Google Apps Script!', true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Verifikasi & Buka Kunci';
       }
     }
 
@@ -1145,7 +1203,7 @@
     }
 
     // ==========================================
-    // LOGIKA KAS, LIBUR & BAYAR CEPAT
+    // LOGIKA KAS, LIBUR SINKRON & BAYAR CEPAT
     // ==========================================
     function togglePayment(memberId, ymd) {
       if (!isAdmin) {
@@ -1228,7 +1286,7 @@
 
     function toggleHoliday(ymd) {
       if (!isAdmin) {
-        showToast('Hanya bendahara yang bisa mengatur hari libur kas!', true);
+        showToast('Hanya bendahara yang bisa mengatur hari libur!', true);
         return;
       }
 
@@ -1236,7 +1294,7 @@
 
       if (isCurrentlyHoliday) {
         appState.holidays = appState.holidays.filter(d => d !== ymd);
-        showToast(`Libur tanggal ${formatIndoDate(ymd)} dibatalkan.`);
+        showToast(`Libur tanggal ${formatIndoDate(ymd)} dibatalkan (Kas & Absensi aktif kembali).`);
         postToCloud({ action: 'toggleHoliday', date: ymd, isHoliday: false });
       } else {
         appState.holidays.push(ymd);
@@ -1273,9 +1331,9 @@
         });
 
         if (shiftedCount > 0) {
-          showToast(`${formatIndoDate(ymd)} diliburkan. ${shiftedCount} pembayaran dipindah ke jadwal kas berikutnya.`);
+          showToast(`${formatIndoDate(ymd)} diliburkan di Kas & Absensi. ${shiftedCount} pembayaran dipindah ke jadwal berikutnya.`);
         } else {
-          showToast(`Kas tanggal ${formatIndoDate(ymd)} diliburkan.`);
+          showToast(`Tanggal ${formatIndoDate(ymd)} diliburkan di Kas & Absensi.`);
         }
 
         postToCloud({ action: 'toggleHoliday', date: ymd, isHoliday: true });
@@ -1293,6 +1351,10 @@
     function cycleAttendance(memberId, ymd) {
       if (!isAdmin) {
         showToast('Masuk sebagai Bendahara untuk mengisi absensi!', true);
+        return;
+      }
+      if (appState.holidays.includes(ymd)) {
+        showToast('Tanggal ini diliburkan!', true);
         return;
       }
 
@@ -1318,6 +1380,10 @@
 
     function markAllPresent(ymd) {
       if (!isAdmin) return;
+      if (appState.holidays.includes(ymd)) {
+        showToast('Tanggal ini diliburkan!', true);
+        return;
+      }
       if (!confirm(`Tandai SEMUA anggota sebagai Hadir (H) pada tanggal ${formatIndoDate(ymd)}?`)) return;
 
       const records = [];
@@ -1621,8 +1687,11 @@
       const attCounts = { H: 0, I: 0, S: 0, A: 0 };
       Object.keys(appState.attendance).forEach(k => {
         if (k.startsWith(memberId + '_')) {
-          const st = appState.attendance[k];
-          if (attCounts[st] !== undefined) attCounts[st]++;
+          const datePart = k.slice(memberId.length + 1);
+          if (!appState.holidays.includes(datePart)) {
+            const st = appState.attendance[k];
+            if (attCounts[st] !== undefined) attCounts[st]++;
+          }
         }
       });
 
@@ -1755,9 +1824,6 @@
       appState.config.startDate = normalizeYMD(document.getElementById('cfgStartDate').value);
       appState.config.kasDays = kasDays;
       appState.config.absenDays = absenDays;
-      if (newPass) {
-        appState.config.password = newPass;
-      }
 
       const oldUrl = gasUrl;
       gasUrl = newUrl;
@@ -1767,15 +1833,12 @@
         action: 'saveConfig',
         config: {
           ...appState.config,
-          newPassword: newPass || appState.config.password
+          newPassword: newPass || ''
         }
       });
 
-      if (newPass) {
-        adminPassword = newPass;
-      }
-
-      showToast('Pengaturan berhasil disimpan!');
+      document.getElementById('cfgNewPassword').value = '';
+      showToast(newPass ? 'Pengaturan & sandi baru (terenkripsi) berhasil disimpan!' : 'Pengaturan berhasil disimpan!');
       if (gasUrl && gasUrl !== oldUrl) {
         fetchFromCloud(true);
       } else {
@@ -2023,12 +2086,17 @@
       `;
 
       dates.forEach(dt => {
+        const isHol = appState.holidays.includes(dt.ymd);
         thead += `
-          <th onclick="${isAdmin ? `markAllPresent('${dt.ymd}')` : ''}"
-              title="${isAdmin ? 'Klik untuk tandai Hadir Semua pada tanggal ini' : ''}"
-              class="py-2.5 px-2 text-center min-w-[56px] border-r border-slate-200/70 text-slate-700 ${isAdmin ? 'cursor-pointer hover:bg-emerald-50 hover:text-emerald-700' : ''}">
-            <div class="text-[10px] uppercase font-semibold text-slate-400">${dt.dayName}</div>
-            <div class="font-extrabold text-xs">${dt.dayNum}</div>
+          <th onclick="toggleHoliday('${dt.ymd}')"
+              title="${isAdmin ? 'Klik untuk liburkan / aktifkan tanggal ini' : ''}"
+              class="py-2 px-2 text-center min-w-[64px] border-r border-slate-200/70 select-none ${isAdmin ? 'cursor-pointer hover:bg-slate-200/60' : ''} ${isHol ? 'bg-rose-50 text-rose-500' : 'text-slate-700'}">
+            <div class="text-[10px] uppercase font-semibold ${isHol ? 'line-through' : 'text-slate-400'}">${dt.dayName}</div>
+            <div class="font-extrabold text-xs ${isHol ? 'line-through' : ''}">${dt.dayNum}</div>
+            ${isHol
+              ? '<span class="inline-block mt-0.5 px-1 bg-rose-500 text-white text-[8px] font-bold rounded">LIBUR</span>'
+              : (isAdmin ? `<button type="button" onclick="event.stopPropagation(); markAllPresent('${dt.ymd}')" title="Tandai semua hadir" class="mt-0.5 px-1.5 py-0.2 bg-emerald-100 hover:bg-emerald-600 text-emerald-700 hover:text-white text-[9px] font-bold rounded transition">✓ Semua</button>` : '')
+            }
           </th>
         `;
       });
@@ -2053,16 +2121,25 @@
         `;
 
         dates.forEach(dt => {
-          const st = appState.attendance[`${m.id}_${dt.ymd}`] || '-';
-          if (st === 'H') hadirCount++;
-          tbody += `
-            <td onclick="cycleAttendance('${m.id}', '${dt.ymd}')"
-                class="py-2 px-1.5 text-center border-r border-slate-100 ${isAdmin ? 'cursor-pointer active:scale-90' : ''} select-none">
-              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg border text-xs font-extrabold ${badgeStyle[st]}">
-                ${st}
-              </span>
-            </td>
-          `;
+          const isHol = appState.holidays.includes(dt.ymd);
+          if (isHol) {
+            tbody += `
+              <td class="py-2 px-1.5 text-center bg-rose-50/40 border-r border-slate-100">
+                <span class="text-rose-300 text-xs font-bold select-none">&mdash;</span>
+              </td>
+            `;
+          } else {
+            const st = appState.attendance[`${m.id}_${dt.ymd}`] || '-';
+            if (st === 'H') hadirCount++;
+            tbody += `
+              <td onclick="cycleAttendance('${m.id}', '${dt.ymd}')"
+                  class="py-2 px-1.5 text-center border-r border-slate-100 ${isAdmin ? 'cursor-pointer active:scale-90' : ''} select-none">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg border text-xs font-extrabold ${badgeStyle[st]}">
+                  ${st}
+                </span>
+              </td>
+            `;
+          }
         });
 
         tbody += `
@@ -2209,7 +2286,10 @@
 
         let totalHadir = 0;
         Object.keys(appState.attendance).forEach(k => {
-          if (k.startsWith(m.id + '_') && appState.attendance[k] === 'H') totalHadir++;
+          if (k.startsWith(m.id + '_') && appState.attendance[k] === 'H') {
+            const datePart = k.slice(m.id.length + 1);
+            if (!appState.holidays.includes(datePart)) totalHadir++;
+          }
         });
 
         const arrears = calculateMemberArrears(m.id);
@@ -2244,7 +2324,12 @@
         let paid = 0;
         Object.keys(appState.payments).forEach(k => { if (k.startsWith(m.id + '_')) paid += Number(appState.payments[k]) || 0; });
         let hadir = 0;
-        Object.keys(appState.attendance).forEach(k => { if (k.startsWith(m.id + '_') && appState.attendance[k] === 'H') hadir++; });
+        Object.keys(appState.attendance).forEach(k => {
+          if (k.startsWith(m.id + '_') && appState.attendance[k] === 'H') {
+            const datePart = k.slice(m.id.length + 1);
+            if (!appState.holidays.includes(datePart)) hadir++;
+          }
+        });
         const arr = calculateMemberArrears(m.id);
         csv += `"${m.name}",${paid},${arr.count},${arr.amount},${hadir}\n`;
       });
@@ -2264,7 +2349,11 @@
       document.getElementById('expDate').value = todayStr;
       document.getElementById('incDate').value = todayStr;
       loadLocalCache();
-      renderAll();
+      if (isAdmin) {
+        updateAdminUI();
+      } else {
+        renderAll();
+      }
       fetchFromCloud(false);
     });
   </script>
