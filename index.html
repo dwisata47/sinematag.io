@@ -682,7 +682,7 @@
         </h3>
         <button onclick="closeLoginModal()" class="text-slate-400 hover:text-slate-600"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-      <p class="text-xs text-slate-500">Yang Bendahara-bendahara aja</p>
+      <p class="text-xs text-slate-500">YTTA</p>
       <form onsubmit="submitLogin(event)" class="space-y-3">
         <input type="password" id="loginPasswordInput" placeholder="Masukkan sandi..." required class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:border-emerald-500" />
         <button type="submit" id="btnSubmitLogin" class="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl transition">
@@ -704,10 +704,10 @@
     // ==========================================
     // Opsi 1 (Disarankan): Isi versi Base64 dari URL GAS Anda agar tidak langsung terbaca di kode HTML
     // Cara buat Base64: buka Console browser (F12) -> ketik: btoa("URL_GAS_ANDA")
-    const ENCODED_GAS_URL = '';
+    const ENCODED_GAS_URL = 'aHR0cHM6Ly9zY3JpcHQuZ29vZ2xlLmNvbS9tYWNyb3Mvcy9BS2Z5Y2J5SFFHM1lLSXdzRmVzbWxweXB3TjVsMm9jV2hsODVuNm1jUFFmNjBGTllucmhYdXNPTzM2aWJtdzhCMTE1a19ZN0gvZXhlYw==';
 
     // Opsi 2 (Praktis): Atau langsung tempel URL GAS biasa di bawah ini
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbyHQG3YKIwsFesmlpypwN5l2ocWhl85n6mcPQf60FNYnrhXusOO36ibmw8B115k_Y7H/exec';
+    const DEFAULT_GAS_URL = '';
 
     function getDefaultGasUrl() {
       if (ENCODED_GAS_URL) {
